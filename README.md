@@ -1,78 +1,39 @@
 Nabek Site Web — Version 16 (v16 - Découpage)
-📁 Structure des fichiers (Nouveau !)
-Le site est maintenant découpé en trois fichiers pour être beaucoup plus facile à modifier :
 
-Fichier	Rôle
-index.html	La structure du site (le contenu, les textes, les onglets). Ne contient plus de CSS ni de JavaScript.
-style.css	Tout le design (couleurs, marges, polices, mode sombre).
-app.js	Toute la logique (changement d'onglet, choix de la langue, mode sombre).
-robots.txt	Instructions pour les robots d'indexation.
-sitemap.xml	Plan du site pour Google.
-🔧 À configurer avant publication
-Formspree (Formulaires de contact) :
+Structure des fichiers :
 
-Crée un compte gratuit sur https://formspree.io/
+index.html : La structure du site (le contenu, les textes, les onglets).
 
-Remplace TON_ID_FORMSPREE par ton vrai ID dans index.html (cherche action="https://formspree.io/f/...").
+style.css : Tout le design (couleurs, marges, polices, mode sombre).
 
-Google Analytics :
+app.js : Toute la logique (changement d'onglet, choix de la langue, mode sombre).
 
-Crée un compte sur https://analytics.google.com/
+robots.txt : Instructions pour les robots d'indexation.
 
-Remplace TON_ID_GA par ton vrai ID dans index.html (cherche G- dans le code).
+sitemap.xml : Plan du site pour Google.
 
-🎨 Comment changer les couleurs du site
-Toutes les couleurs sont centralisées au début du fichier style.css. Cherche le bloc :root { ... }.
+À configurer avant publication :
 
-Pour changer la couleur principale (le vert), modifie --accent :
+Formspree : Crée un compte sur https://formspree.io/ et remplace TON_ID_FORMSPREE dans index.html.
 
-css
-:root {
-  --accent: #2d6a4f; /* Vert principal */
-}
-Attention : si tu changes cette couleur, il faut aussi changer --accent-hover (la couleur au survol) et --accent-light (la couleur de fond claire) pour que tout reste harmonieux. Il y a aussi un bloc body.dark { ... } juste en dessous pour le mode sombre.
+Google Analytics : Crée un compte sur https://analytics.google.com/ et remplace TON_ID_GA dans index.html.
 
-➕ Comment ajouter un nouvel onglet
-Pour ajouter un onglet, il faut faire deux choses dans index.html :
+Comment changer les couleurs :
+Ouvre style.css et cherche le bloc :root { ... }. Modifie --accent pour changer la couleur principale. Pense aussi à modifier --accent-hover et --accent-light, ainsi que le bloc body.dark pour le mode sombre.
 
-1. Ajouter le bouton dans le menu (la barre de navigation) :
-Cherche <div class="nav-tabs"> et ajoute un bouton à la suite des autres :
+Comment ajouter un onglet :
 
-html
-<button class="tab-btn" onclick="showTab('mon-nouvel-onglet')">
-  <svg viewBox="0 0 24 24"><path d="..."/></svg> <!-- Optionnel : une icône -->
-  <span class="fr-content">Mon Onglet</span><span class="en-content">My Tab</span>
-</button>
-2. Ajouter le contenu de l'onglet (tout en bas, avec les autres) :
+Dans index.html, cherche la barre de navigation et ajoute un bouton.
 
-html
-<div class="tab-panel" id="mon-nouvel-onglet">
-  <div class="container">
-    <div class="hero">
-      <h1 class="fr-content">Titre de mon onglet</h1>
-      <h1 class="en-content">My tab title</h1>
-      <div class="hero-accent"></div>
-    </div>
-    <div class="card">
-      <div class="card-text fr-content">Mon texte en français.</div>
-      <div class="card-text en-content">My text in English.</div>
-    </div>
-  </div>
-</div>
-Note : l'id du contenu doit être exactement le même que le nom dans showTab('...') du bouton.
+Tout en bas du fichier, ajoute le contenu de l'onglet avec le même identifiant.
 
-📤 Comment publier sur GitHub
-Va sur https://github.com/NabekKebek/NabekKebek.github.io
+L'identifiant doit être exactement le même que celui utilisé dans le bouton.
 
-Clique sur "Add file" → "Upload files".
+Comment publier sur GitHub :
+Va sur github.com/NabekKebek/NabekKebek.github.io, clique sur "Add file" puis "Upload files", glisse tes fichiers, et clique sur "Commit changes". Attends 2 minutes et visite le site.
 
-Glisse les fichiers modifiés (index.html, style.css, app.js).
+Caractéristiques du site :
 
-Commit : "Mise à jour du site".
-
-Attends 2-3 minutes, puis visite https://nabekkebek.github.io
-
-📊 Caractéristiques du site
 Bilingue FR/EN avec popup de choix de langue.
 
 17 onglets (dont le nouvel onglet Vidéo).
@@ -85,14 +46,15 @@ Sans subventions, données en CAD, philosophie Wampum.
 
 Code propre : HTML, CSS et JS séparés pour une maintenance facile.
 
-✅ Corrections appliquées (depuis v12)
-❌ Témoignages fictifs supprimés.
+Corrections appliquées :
 
-❌ Calendrier vidé.
+Témoignages fictifs supprimés.
 
-✅ IDs Formspree et Google Analytics remplacés par des placeholders.
+Calendrier vidé.
 
-✅ JavaScript mort supprimé.
+IDs Formspree et Google Analytics remplacés par des placeholders.
 
-✅ Découpage du fichier monolithique en 3 fichiers distincts.
+JavaScript mort supprimé.
+
+Découpage du fichier monolithique en 3 fichiers distincts.
 
