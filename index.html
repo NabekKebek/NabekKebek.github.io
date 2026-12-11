@@ -1153,7 +1153,7 @@ body {
       </button>
       <button class="tab-btn" data-tab="temoignages" onclick="showTab('temoignages')">
         <svg viewBox="0 0 24 24"><path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H6l-2 2V4h16v12z"/></svg>
-        <span class="fr-content">Témoignages</span><span class="en-content">Testimonials</span>
+        <span class="fr-content">Chat</span><span class="en-content">Chat</span>
       </button>
       <button class="tab-btn" data-tab="calendrier" onclick="showTab('calendrier')">
         <svg viewBox="0 0 24 24"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.11 0-1.99.9-1.99 2L3 19c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM9 10H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2zm-8 4H7v2h2v-2zm4 0h-2v2h2v-2zm4 0h-2v2h2v-2z"/></svg>
@@ -2371,56 +2371,25 @@ body {
   </div>
 </div>
 
-<!-- TÉMOIGNAGES -->
+<!-- CHAT -->
 <div class="tab-panel" id="temoignages">
   <div class="container">
     <div class="hero">
-      <h1 class="fr-content">Témoignages</h1>
-      <h1 class="en-content">Testimonials</h1>
+      <h1 class="fr-content">Chat</h1>
+      <h1 class="en-content">Chat</h1>
       <div class="hero-accent"></div>
-      <p class="fr-content">Ce que disent ceux qui nous ont rencontrés</p>
-      <p class="en-content">What those who met us say</p>
+      <p class="fr-content">Laissez-moi un message.</p>
+      <p class="en-content">Leave me a message.</p>
     </div>
 
-    <div class="testimonial-grid">
-      <div class="testimonial-card" style="text-align:center;padding:32px 24px;">
-        <div class="testimonial-text fr-content" style="font-style:normal;color:var(--text-tertiary);">
-          Aucun témoignage pour le moment. Soyez le premier à partager votre expérience !
-        </div>
-        <div class="testimonial-text en-content" style="font-style:normal;color:var(--text-tertiary);">
-          No testimonials yet. Be the first to share your experience!
-        </div>
+    <div class="card" id="chat-container">
+      <div id="chat-messages" style="height: 300px; overflow-y: auto; border: 1px solid var(--border); padding: 10px; border-radius: 8px; margin-bottom: 10px; background: var(--bg);">
+        <!-- Les messages s'afficheront ici -->
       </div>
-    </div>
-
-    <div class="card" style="margin-top:20px;">
-      <div class="card-title fr-content">Laisser un témoignage</div>
-      <div class="card-title en-content">Leave a testimonial</div>
-      <div class="card-text fr-content">
-        Si vous avez rencontré l'équipe Nabek, visité le projet, ou échangé avec nous, votre témoignage compte. Il alimente la confiance et la transparence.
+      <div style="display:flex; gap:10px;">
+        <input type="text" id="chat-input" placeholder="Votre message..." style="flex:1; padding:10px; border-radius:8px; border:1px solid var(--border);">
+        <button id="chat-send" class="btn-submit">Envoyer</button>
       </div>
-      <div class="card-text en-content">
-        If you have met the Nabek team, visited the project, or exchanged with us, your testimonial matters. It feeds trust and transparency.
-      </div>
-      <form class="testimonial-form" action="https://formspree.io/f/xqpzowyz" method="POST">
-        <div class="form-group">
-          <label class="fr-content">Votre nom</label>
-          <label class="en-content">Your name</label>
-          <input type="hidden" name="_subject" value="Témoignage — Projet Nabek">
-        <input type="hidden" name="form_type" value="testimonial">
-        <input type="text" name="name" id="testimonialName" required>
-        </div>
-        <div class="form-group">
-          <label class="fr-content">Votre témoignage</label>
-          <label class="en-content">Your testimonial</label>
-          <textarea name="testimonial" id="testimonialText" required></textarea>
-        </div>
-        <button type="submit" class="btn-submit">
-          <span class="fr-content">Publier</span>
-          <span class="en-content">Publish</span>
-        </button>
-        
-      </form>
     </div>
   </div>
 </div>
@@ -2965,6 +2934,9 @@ document.addEventListener('keydown', function(e) {
 });
 </script>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="chat.js"></script>
+<script src="app.js"></script>
 
 <!-- Crisp Chat -->
 <script type="text/javascript">window.$crisp=[];window.CRISP_WEBSITE_ID="e2f9a35a-94ce-4c99-be58-47f6ea10000f";(function(){d=document;s=d.createElement("script");s.src="https://client.crisp.chat/l.js";s.async=1;d.getElementsByTagName("head")[0].appendChild(s);})();</script>
