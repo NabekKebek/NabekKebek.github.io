@@ -96,15 +96,3 @@ Code propre : HTML, CSS et JS séparés pour une maintenance facile.
 ✅ JavaScript mort supprimé.
 
 ✅ Découpage du fichier monolithique en 3 fichiers distincts.
-
-text
-
-### Ce qu'il faut faire maintenant
-
-1. Sur GitHub, allez sur votre fichier **`README.md`**.
-2. Cliquez sur l'icône en forme de **crayon** (Edit this file) en haut à droite du fichier.
-3. Effacez tout l'ancien contenu.
-4. Collez le nouveau contenu ci-dessus.
-5. En bas de la page, cliquez sur le bouton vert **« Commit changes... »**.
-
-Dites-moi quand c'est fait, et nous aurons officiellement terminé le découpage et la documentation de votre site !
