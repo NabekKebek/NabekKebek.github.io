@@ -45,11 +45,16 @@
             const content = chatInput.value.trim();
             if (!content) return;
 
-            let sender = localStorage.getItem('chat_sender');
-            if (!sender) {
-                sender = 'Visiteur-' + Math.floor(Math.random() * 1000);
-                localStorage.setItem('chat_sender', sender);
-            }
+           let sender = localStorage.getItem('chat_sender');
+if (!sender) {
+    // On demande le nom au visiteur
+    sender = prompt("Bienvenue ! Quel est votre nom ?", "Visiteur");
+    // Si le visiteur annule ou laisse vide, on met un nom par défaut
+    if (!sender || sender.trim() === '') {
+        sender = 'Anonyme';
+    }
+    localStorage.setItem('chat_sender', sender.trim());
+}
 
             const { error } = await monClientSupabase
                 .from('messages')
