@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin - Chat Nabek</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        /* Un peu de style spécifique pour l'admin */
+        .admin-container { max-width: 800px; margin: 40px auto; padding: 20px; }
+        #login-screen { text-align: center; margin-top: 50px; }
+        #chat-screen { display: none; }
+        #admin-messages { height: 500px; overflow-y: auto; border: 1px solid var(--border); padding: 15px; border-radius: 8px; margin-bottom: 15px; background: var(--surface); }
+        .msg-row { padding: 10px; border-bottom: 1px solid var(--border); }
+        .msg-row:last-child { border-bottom: none; }
+        .msg-sender { font-weight: bold; color: var(--accent); }
+        .msg-date { font-size: 0.8em; color: var(--text-quaternary); margin-left: 10px; }
+        .msg-content { margin-top: 5px; }
+    </style>
+</head>
+<body class="lang-fr">
+    <div class="admin-container">
+        <!-- Écran de connexion -->
+        <div id="login-screen">
+            <h1>Accès Admin</h1>
+            <p>Entrez le mot de passe pour accéder au chat.</p>
+            <input type="password" id="admin-password" placeholder="Mot de passe..." style="padding: 10px; border-radius: 8px; border: 1px solid var(--border); width: 100%; max-width: 300px; margin-bottom: 10px;">
+            <br>
+            <button id="login-btn" class="btn-submit">Entrer</button>
+            <p id="login-error" style="color: red; margin-top: 10px; display: none;">Mot de passe incorrect.</p>
+        </div>
+
+        <!-- Écran de chat -->
+        <div id="chat-screen">
+            <h1>Messages reçus</h1>
+            <div id="admin-messages"></div>
+            
+            <div style="display:flex; gap:10px; margin-top: 15px;">
+                <input type="text" id="admin-input" placeholder="Votre réponse..." style="flex:1; padding:10px; border-radius:8px; border:1px solid var(--border);">
+                <button id="admin-send" class="btn-submit">Répondre</button>
+            </div>
+            <br>
+            <button id="logout-btn" style="background: var(--text-tertiary); color: white; padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer;">Se déconnecter</button>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="admin.js"></script>
+</body>
+</html>
