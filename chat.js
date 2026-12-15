@@ -3,7 +3,6 @@
     const SUPABASE_URL = 'https://axriebhjleqbenktnktx.supabase.co'; 
     const SUPABASE_ANON_KEY = 'sb_publishable___tHfu7nYcP612udiyP7og_KpNHS31g';
     
-    // On utilise un nom unique pour la variable client
     const monClientSupabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
     document.addEventListener('DOMContentLoaded', function() {
@@ -16,6 +15,7 @@
         function afficherMessage(msg) {
             const div = document.createElement('div');
             div.className = 'chat-message';
+            div.setAttribute('data-id', msg.id); // <-- Ajouté pour la suppression
             div.textContent = msg.sender + ': ' + msg.content;
             div.style.padding = '5px 0';
             div.style.borderBottom = '1px solid var(--border)';
@@ -23,10 +23,15 @@
             chatMessages.scrollTop = chatMessages.scrollHeight;
         }
 
+        // Écouter les nouveaux messages ET les suppressions en temps réel
         monClientSupabase
           .channel('chat-public')
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
                 afficherMessage(payload.new);
+          })
+          .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, payload => {
+                const el = document.querySelector('[data-id="' + payload.old.id + '"]');
+                if (el) el.remove();
           })
           .subscribe();
 
@@ -45,16 +50,14 @@
             const content = chatInput.value.trim();
             if (!content) return;
 
-           let sender = localStorage.getItem('chat_sender');
-if (!sender) {
-    // On demande le nom au visiteur
-    sender = prompt("Bienvenue ! Quel est votre nom ?", "Visiteur");
-    // Si le visiteur annule ou laisse vide, on met un nom par défaut
-    if (!sender || sender.trim() === '') {
-        sender = 'Anonyme';
-    }
-    localStorage.setItem('chat_sender', sender.trim());
-}
+            let sender = localStorage.getItem('chat_sender');
+            if (!sender) {
+                sender = prompt("Bienvenue ! Quel est votre nom ?", "Visiteur");
+                if (!sender || sender.trim() === '') {
+                    sender = 'Anonyme';
+                }
+                localStorage.setItem('chat_sender', sender.trim());
+            }
 
             const { error } = await monClientSupabase
                 .from('messages')
