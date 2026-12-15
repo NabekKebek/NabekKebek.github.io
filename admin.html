@@ -64,6 +64,12 @@
             }
 
             loginBtn.addEventListener('click', () => {
+                // On réveille le contexte audio au moment du clic de connexion
+                try {
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    audioCtx.resume();
+                } catch (e) {}
+                
                 if (passwordInput.value === MOT_DE_PASSE) {
                     sessionStorage.setItem('admin_logged', 'true');
                     afficherChat();
@@ -89,29 +95,30 @@
             }
 
             function afficherMessageAdmin(msg) {
-    const div = document.createElement('div');
-    div.className = 'msg-row';
-    div.innerHTML = '<div><span class="msg-sender">' + msg.sender + '</span> <span class="msg-date">' + formaterDate(msg.created_at) + '</span></div><div class="msg-content">' + msg.content + '</div>';
-    
-    // Ajout du bouton Supprimer
-    const btnSuppr = document.createElement('button');
-    btnSuppr.textContent = 'Supprimer';
-    btnSuppr.style.cssText = 'margin-top:5px; padding:3px 8px; background:#c0392b; color:white; border:none; border-radius:4px; cursor:pointer; font-size:12px;';
-    btnSuppr.addEventListener('click', async () => {
-        if (confirm('Supprimer ce message ?')) {
-            const { error } = await supabase.from('messages').delete().eq('id', msg.id);
-            if (!error) {
-                div.remove();
-            } else {
-                alert('Erreur : ' + error.message);
+                const div = document.createElement('div');
+                div.className = 'msg-row';
+                div.setAttribute('data-id', msg.id);
+                div.innerHTML = '<div><span class="msg-sender">' + msg.sender + '</span> <span class="msg-date">' + formaterDate(msg.created_at) + '</span></div><div class="msg-content">' + msg.content + '</div>';
+                
+                // Bouton Supprimer
+                const btnSuppr = document.createElement('button');
+                btnSuppr.textContent = 'Supprimer';
+                btnSuppr.style.cssText = 'margin-top:5px; padding:3px 8px; background:#c0392b; color:white; border:none; border-radius:4px; cursor:pointer; font-size:12px;';
+                btnSuppr.addEventListener('click', async () => {
+                    if (confirm('Supprimer ce message ?')) {
+                        const { error } = await supabase.from('messages').delete().eq('id', msg.id);
+                        if (!error) {
+                            div.remove();
+                        } else {
+                            alert('Erreur : ' + error.message);
+                        }
+                    }
+                });
+                div.appendChild(btnSuppr);
+                
+                adminMessages.appendChild(div);
+                adminMessages.scrollTop = adminMessages.scrollHeight;
             }
-        }
-    });
-    div.appendChild(btnSuppr);
-    
-    adminMessages.appendChild(div);
-    adminMessages.scrollTop = adminMessages.scrollHeight;
-}
 
             async function chargerTousLesMessages() {
                 const { data, error } = await supabase
@@ -142,42 +149,44 @@
                 if (e.key === 'Enter') envoyerReponse();
             });
 
-            // --- Son d'alerte (Sirène) ---
-function jouerSirene() {
-    try {
-        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const oscillator = audioCtx.createOscillator();
-        const gainNode = audioCtx.createGain();
-        
-        oscillator.type = 'square'; // Un son plus "électronique" et agressif
-        oscillator.connect(gainNode);
-        gainNode.connect(audioCtx.destination);
-        
-        // Une vraie sirène qui monte et descend plusieurs fois
-        const now = audioCtx.currentTime;
-        oscillator.frequency.setValueAtTime(600, now);
-        oscillator.frequency.linearRampToValueAtTime(1200, now + 0.3);
-        oscillator.frequency.linearRampToValueAtTime(600, now + 0.6);
-        oscillator.frequency.linearRampToValueAtTime(1200, now + 0.9);
-        oscillator.frequency.linearRampToValueAtTime(600, now + 1.2);
-        
-        // Volume plus fort
-        gainNode.gain.setValueAtTime(0.3, now);
-        gainNode.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
-        
-        oscillator.start();
-        oscillator.stop(now + 1.5);
-    } catch (e) {
-        console.log("Le navigateur a bloqué le son.");
-    }
-}
+            function jouerSirene() {
+                try {
+                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                    const oscillator = audioCtx.createOscillator();
+                    const gainNode = audioCtx.createGain();
+                    
+                    oscillator.type = 'square';
+                    oscillator.connect(gainNode);
+                    gainNode.connect(audioCtx.destination);
+                    
+                    const now = audioCtx.currentTime;
+                    oscillator.frequency.setValueAtTime(600, now);
+                    oscillator.frequency.linearRampToValueAtTime(1200, now + 0.3);
+                    oscillator.frequency.linearRampToValueAtTime(600, now + 0.6);
+                    oscillator.frequency.linearRampToValueAtTime(1200, now + 0.9);
+                    oscillator.frequency.linearRampToValueAtTime(600, now + 1.2);
+                    
+                    gainNode.gain.setValueAtTime(0.3, now);
+                    gainNode.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
+                    
+                    oscillator.start();
+                    oscillator.stop(now + 1.5);
+                } catch (e) {
+                    console.log("Le navigateur a bloqué le son.");
+                }
+            }
+
             supabase
-  .channel('admin-chat')
-  .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
-        afficherMessageAdmin(payload.new);
-        jouerSirene(); // <-- Ajoutez cette ligne
-  })
-  .subscribe();
+              .channel('admin-chat')
+              .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
+                    afficherMessageAdmin(payload.new);
+                    jouerSirene();
+              })
+              .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, payload => {
+                    const el = document.querySelector('[data-id="' + payload.old.id + '"]');
+                    if (el) el.remove();
+              })
+              .subscribe();
         });
     </script>
 </body>
