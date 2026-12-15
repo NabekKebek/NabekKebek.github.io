@@ -83,7 +83,7 @@
             const adminSendBtn = document.getElementById('admin-send');
             const notifList = document.getElementById('notif-list');
 
-            let filSelectionneId = null; // id du message parent dont on voit les réponses
+            let filSelectionneId = null;
 
             if (sessionStorage.getItem('admin_logged') === 'true') afficherChat();
 
@@ -135,9 +135,7 @@
                     div.className = 'notif-item' + (n.lu ? '' : ' unread');
                     div.innerHTML = '<strong>' + n.sender + '</strong> a répondu à votre message<div style="font-size:13px;color:#ccc;">' + n.content + '</div><span class="notif-date">' + formaterDate(n.created_at) + '</span>';
                     div.addEventListener('click', async () => {
-                        // Marquer comme lu
                         await supabase.from('notifications').update({ lu: true }).eq('id', n.id);
-                        // Ouvrir le fil
                         ouvrirFilAdmin(n.parent_id);
                     });
                     notifList.appendChild(div);
