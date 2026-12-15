@@ -10,7 +10,7 @@
         .admin-container { max-width: 800px; margin: 40px auto; padding: 20px; background-color: #1a1a1a; }
         #login-screen { text-align: center; margin-top: 50px; }
         #chat-screen { display: none; }
-        #admin-messages { height: 500px; overflow-y: auto; border: 1px solid #3a3a3a; padding: 15px; border-radius: 8px; margin-bottom: 15px; background: #2a2a2a; }
+        #admin-messages { height: 400px; overflow-y: auto; border: 1px solid #3a3a3a; padding: 15px; border-radius: 8px; margin-bottom: 15px; background: #2a2a2a; }
         .msg-row { padding: 10px; border-bottom: 1px solid #3a3a3a; }
         .msg-row:last-child { border-bottom: none; }
         .msg-sender { font-weight: bold; color: #52b788; }
@@ -23,6 +23,16 @@
         .reponse-zone { margin-top: 8px; display: none; }
         .reponse-zone input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #3a3a3a; background: #1a1a1a; color: #e8e8e8; margin-bottom: 5px; }
         .reponse-zone button { padding: 5px 12px; background: #2d6a4f; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
+
+        /* Notifications */
+        #notif-section { margin-bottom: 15px; padding: 15px; border: 1px solid #3a3a3a; border-radius: 8px; background: #2a2a2a; }
+        #notif-section h2 { font-size: 16px; margin-bottom: 10px; color: #52b788; }
+        .notif-item { padding: 8px; border-bottom: 1px solid #3a3a3a; cursor: pointer; }
+        .notif-item:hover { background: #333; }
+        .notif-item.unread { background: #3a2a2a; }
+        .notif-item:last-child { border-bottom: none; }
+        .notif-date { font-size: 0.75em; color: #808080; margin-left: 8px; }
+        .notif-vide { color: #808080; font-style: italic; }
     </style>
 </head>
 <body class="lang-fr">
@@ -37,6 +47,11 @@
         </div>
 
         <div id="chat-screen">
+            <div id="notif-section">
+                <h2>🔔 Notifications</h2>
+                <div id="notif-list"><p class="notif-vide">Aucune notification.</p></div>
+            </div>
+
             <h1>Messages reçus</h1>
             <div id="admin-messages"></div>
             <div style="display:flex; gap:10px; margin-top: 15px;">
@@ -51,9 +66,9 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
-            const SUPABASE_URL = 'https://axriebhjleqbenktnktx.supabase.co'; 
+            const SUPABASE_URL = 'https://axriebhjleqbenktnktx.supabase.co';
             const SUPABASE_ANON_KEY = 'sb_publishable___tHfu7nYcP612udiyP7og_KpNHS31g';
-            const MOT_DE_PASSE = 'Nabek2026'; 
+            const MOT_DE_PASSE = 'Nabek2026';
 
             const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
@@ -66,10 +81,11 @@
             const adminMessages = document.getElementById('admin-messages');
             const adminInput = document.getElementById('admin-input');
             const adminSendBtn = document.getElementById('admin-send');
+            const notifList = document.getElementById('notif-list');
 
-            if (sessionStorage.getItem('admin_logged') === 'true') {
-                afficherChat();
-            }
+            let filSelectionneId = null; // id du message parent dont on voit les réponses
+
+            if (sessionStorage.getItem('admin_logged') === 'true') afficherChat();
 
             loginBtn.addEventListener('click', () => {
                 try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {}
@@ -90,6 +106,7 @@
                 loginScreen.style.display = 'none';
                 chatScreen.style.display = 'block';
                 chargerTousLesMessages();
+                chargerNotifications();
             }
 
             function formaterDate(dateStr) {
@@ -97,17 +114,66 @@
                 return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
             }
 
+            // --- NOTIFICATIONS ---
+            async function chargerNotifications() {
+                const { data } = await supabase
+                    .from('notifications')
+                    .select('*')
+                    .order('created_at', { ascending: false })
+                    .limit(50);
+                if (data) afficherNotifications(data);
+            }
+
+            function afficherNotifications(notifs) {
+                notifList.innerHTML = '';
+                if (!notifs.length) {
+                    notifList.innerHTML = '<p class="notif-vide">Aucune notification.</p>';
+                    return;
+                }
+                notifs.forEach(n => {
+                    const div = document.createElement('div');
+                    div.className = 'notif-item' + (n.lu ? '' : ' unread');
+                    div.innerHTML = '<strong>' + n.sender + '</strong> a répondu à votre message<div style="font-size:13px;color:#ccc;">' + n.content + '</div><span class="notif-date">' + formaterDate(n.created_at) + '</span>';
+                    div.addEventListener('click', async () => {
+                        // Marquer comme lu
+                        await supabase.from('notifications').update({ lu: true }).eq('id', n.id);
+                        // Ouvrir le fil
+                        ouvrirFilAdmin(n.parent_id);
+                    });
+                    notifList.appendChild(div);
+                });
+            }
+
+            // --- FILS DE DISCUSSION côté admin ---
+            async function ouvrirFilAdmin(parentId) {
+                filSelectionneId = parentId;
+                adminMessages.innerHTML = '';
+                const { data: parent } = await supabase.from('messages').select('*').eq('id', parentId).single();
+                if (parent) {
+                    const header = document.createElement('div');
+                    header.style.cssText = 'background:#333;padding:10px;border-radius:6px;margin-bottom:10px;position:relative;';
+                    header.innerHTML = '<strong>Question de ' + parent.sender + ' :</strong><br>' + parent.content;
+                    const btnFermer = document.createElement('button');
+                    btnFermer.textContent = 'Fermer le fil';
+                    btnFermer.style.cssText = 'position:absolute;top:5px;right:5px;padding:3px 8px;background:#c0392b;color:white;border:none;border-radius:4px;cursor:pointer;font-size:12px;';
+                    btnFermer.addEventListener('click', () => { filSelectionneId = null; adminMessages.innerHTML = ''; chargerTousLesMessages(); });
+                    header.appendChild(btnFermer);
+                    adminMessages.appendChild(header);
+                }
+                const { data: reps } = await supabase.from('messages').select('*').eq('parent_id', parentId).order('created_at', { ascending: true });
+                if (reps) reps.forEach(afficherMessageAdmin);
+            }
+
+            // --- AFFICHAGE MESSAGES ---
             function afficherMessageAdmin(msg) {
                 const div = document.createElement('div');
                 div.className = 'msg-row';
                 div.setAttribute('data-id', msg.id);
                 div.innerHTML = '<div><span class="msg-sender">' + msg.sender + '</span> <span class="msg-date">' + formaterDate(msg.created_at) + '</span></div><div class="msg-content">' + msg.content + '</div>';
-                
-                // Zone de boutons
+
                 const btnRow = document.createElement('div');
                 btnRow.className = 'msg-buttons';
 
-                // Bouton Supprimer
                 const btnSuppr = document.createElement('button');
                 btnSuppr.textContent = 'Supprimer';
                 btnSuppr.className = 'btn-suppr';
@@ -120,7 +186,6 @@
                 });
                 btnRow.appendChild(btnSuppr);
 
-                // Bouton Répondre
                 const btnRep = document.createElement('button');
                 btnRep.textContent = 'Répondre';
                 btnRep.className = 'btn-repondre';
@@ -128,7 +193,6 @@
 
                 div.appendChild(btnRow);
 
-                // Zone de réponse cachée
                 const repZone = document.createElement('div');
                 repZone.className = 'reponse-zone';
                 const repInput = document.createElement('input');
@@ -148,15 +212,9 @@
                 repSend.addEventListener('click', async () => {
                     const content = repInput.value.trim();
                     if (!content) return;
-                    const { error } = await supabase.from('messages').insert([
-                        { content: content, sender: 'Nabek (Admin)', parent_id: msg.id }
-                    ]);
-                    if (!error) {
-                        repInput.value = '';
-                        repZone.style.display = 'none';
-                    } else {
-                        alert('Erreur : ' + error.message);
-                    }
+                    const { error } = await supabase.from('messages').insert([{ content: content, sender: 'Nabek (Admin)', parent_id: msg.id }]);
+                    if (!error) { repInput.value = ''; repZone.style.display = 'none'; }
+                    else alert('Erreur : ' + error.message);
                 });
 
                 adminMessages.appendChild(div);
@@ -164,10 +222,7 @@
             }
 
             async function chargerTousLesMessages() {
-                const { data, error } = await supabase
-                    .from('messages')
-                    .select('*')
-                    .order('created_at', { ascending: true });
+                const { data } = await supabase.from('messages').select('*').is('parent_id', null).order('created_at', { ascending: true });
                 if (data) {
                     adminMessages.innerHTML = '';
                     data.forEach(afficherMessageAdmin);
@@ -177,9 +232,7 @@
             async function envoyerReponse() {
                 const content = adminInput.value.trim();
                 if (!content) return;
-                const { error } = await supabase
-                    .from('messages')
-                    .insert([{ content: content, sender: 'Nabek (Admin)' }]);
+                const { error } = await supabase.from('messages').insert([{ content: content, sender: 'Nabek (Admin)', parent_id: filSelectionneId }]);
                 if (!error) adminInput.value = '';
                 else alert("Erreur : " + error.message);
             }
@@ -187,6 +240,7 @@
             adminSendBtn.addEventListener('click', envoyerReponse);
             adminInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') envoyerReponse(); });
 
+            // --- SIRÈNE ---
             function jouerSirene() {
                 try {
                     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -208,11 +262,18 @@
                 } catch (e) { console.log("Son bloqué"); }
             }
 
-            supabase
-              .channel('admin-chat')
+            // --- TEMPS RÉEL ---
+            supabase.channel('admin-chat')
               .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
-                    afficherMessageAdmin(payload.new);
+                    if (!filSelectionneId) {
+                        if (!payload.new.parent_id) afficherMessageAdmin(payload.new);
+                    } else if (payload.new.parent_id === filSelectionneId) {
+                        afficherMessageAdmin(payload.new);
+                    }
                     jouerSirene();
+              })
+              .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'notifications' }, payload => {
+                    chargerNotifications();
               })
               .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, payload => {
                     const el = document.querySelector('[data-id="' + payload.old.id + '"]');
