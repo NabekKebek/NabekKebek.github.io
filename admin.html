@@ -211,7 +211,8 @@
                     const content = repInput.value.trim();
                     if (!content) return;
                     const { error } = await supabase.from('messages').insert([{ content: content, sender: 'Nabek (Admin)', parent_id: msg.id }]);
-                    if (!error) { repInput.value = ''; repZone.style.display = 'none'; }
+                    if (!error) { repInput.value = ''; repZone.style.display = 'none'; ouvrirFilAdmin(msg.id); }
+
                     else alert('Erreur : ' + error.message);
                 });
 
