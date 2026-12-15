@@ -6,41 +6,23 @@
     <title>Admin - Chat Nabek</title>
     <link rel="stylesheet" href="style.css">
     <style>
-        body {
-    background-color: #1a1a1a !important;
-    color: #e8e8e8 !important;
-}
-.admin-container {
-    background-color: #1a1a1a;
-}
-#admin-messages {
-    background-color: #2a2a2a !important;
-    border-color: #3a3a3a !important;
-}
-.msg-row {
-    border-bottom-color: #3a3a3a !important;
-}
-.msg-sender {
-    color: #52b788 !important;
-}
-.msg-date {
-    color: #808080 !important;
-}
-.msg-content {
-    color: #e8e8e8 !important;
-}
-h1, p {
-    color: #e8e8e8 !important;
-}
-        .admin-container { max-width: 800px; margin: 40px auto; padding: 20px; }
+        body { background-color: #1a1a1a !important; color: #e8e8e8 !important; }
+        .admin-container { max-width: 800px; margin: 40px auto; padding: 20px; background-color: #1a1a1a; }
         #login-screen { text-align: center; margin-top: 50px; }
         #chat-screen { display: none; }
-        #admin-messages { height: 500px; overflow-y: auto; border: 1px solid var(--border); padding: 15px; border-radius: 8px; margin-bottom: 15px; background: var(--surface); }
-        .msg-row { padding: 10px; border-bottom: 1px solid var(--border); }
+        #admin-messages { height: 500px; overflow-y: auto; border: 1px solid #3a3a3a; padding: 15px; border-radius: 8px; margin-bottom: 15px; background: #2a2a2a; }
+        .msg-row { padding: 10px; border-bottom: 1px solid #3a3a3a; }
         .msg-row:last-child { border-bottom: none; }
-        .msg-sender { font-weight: bold; color: var(--accent); }
-        .msg-date { font-size: 0.8em; color: var(--text-quaternary); margin-left: 10px; }
-        .msg-content { margin-top: 5px; }
+        .msg-sender { font-weight: bold; color: #52b788; }
+        .msg-date { font-size: 0.8em; color: #808080; margin-left: 10px; }
+        .msg-content { margin-top: 5px; color: #e8e8e8; }
+        h1, p { color: #e8e8e8 !important; }
+        .msg-buttons { margin-top: 6px; display: flex; gap: 6px; }
+        .btn-suppr { padding: 3px 8px; background: #c0392b; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .btn-repondre { padding: 3px 8px; background: #2d6a4f; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .reponse-zone { margin-top: 8px; display: none; }
+        .reponse-zone input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #3a3a3a; background: #1a1a1a; color: #e8e8e8; margin-bottom: 5px; }
+        .reponse-zone button { padding: 5px 12px; background: #2d6a4f; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
     </style>
 </head>
 <body class="lang-fr">
@@ -48,7 +30,7 @@ h1, p {
         <div id="login-screen">
             <h1>Accès Admin</h1>
             <p>Entrez le mot de passe pour accéder au chat.</p>
-            <input type="password" id="admin-password" placeholder="Mot de passe..." style="padding: 10px; border-radius: 8px; border: 1px solid var(--border); width: 100%; max-width: 300px; margin-bottom: 10px;">
+            <input type="password" id="admin-password" placeholder="Mot de passe..." style="padding: 10px; border-radius: 8px; border: 1px solid #3a3a3a; width: 100%; max-width: 300px; margin-bottom: 10px; background: #2a2a2a; color: #e8e8e8;">
             <br>
             <button id="login-btn" class="btn-submit">Entrer</button>
             <p id="login-error" style="color: red; margin-top: 10px; display: none;">Mot de passe incorrect.</p>
@@ -58,11 +40,11 @@ h1, p {
             <h1>Messages reçus</h1>
             <div id="admin-messages"></div>
             <div style="display:flex; gap:10px; margin-top: 15px;">
-                <input type="text" id="admin-input" placeholder="Votre réponse..." style="flex:1; padding:10px; border-radius:8px; border:1px solid var(--border);">
+                <input type="text" id="admin-input" placeholder="Votre réponse..." style="flex:1; padding:10px; border-radius:8px; border:1px solid #3a3a3a; background:#2a2a2a; color:#e8e8e8;">
                 <button id="admin-send" class="btn-submit">Répondre</button>
             </div>
             <br>
-            <button id="logout-btn" style="background: var(--text-tertiary); color: white; padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer;">Se déconnecter</button>
+            <button id="logout-btn" style="background: #555; color: white; padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer;">Se déconnecter</button>
         </div>
     </div>
 
@@ -90,12 +72,7 @@ h1, p {
             }
 
             loginBtn.addEventListener('click', () => {
-                // On réveille le contexte audio au moment du clic de connexion
-                try {
-                    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                    audioCtx.resume();
-                } catch (e) {}
-                
+                try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {}
                 if (passwordInput.value === MOT_DE_PASSE) {
                     sessionStorage.setItem('admin_logged', 'true');
                     afficherChat();
@@ -126,22 +103,62 @@ h1, p {
                 div.setAttribute('data-id', msg.id);
                 div.innerHTML = '<div><span class="msg-sender">' + msg.sender + '</span> <span class="msg-date">' + formaterDate(msg.created_at) + '</span></div><div class="msg-content">' + msg.content + '</div>';
                 
+                // Zone de boutons
+                const btnRow = document.createElement('div');
+                btnRow.className = 'msg-buttons';
+
                 // Bouton Supprimer
                 const btnSuppr = document.createElement('button');
                 btnSuppr.textContent = 'Supprimer';
-                btnSuppr.style.cssText = 'margin-top:5px; padding:3px 8px; background:#c0392b; color:white; border:none; border-radius:4px; cursor:pointer; font-size:12px;';
+                btnSuppr.className = 'btn-suppr';
                 btnSuppr.addEventListener('click', async () => {
                     if (confirm('Supprimer ce message ?')) {
                         const { error } = await supabase.from('messages').delete().eq('id', msg.id);
-                        if (!error) {
-                            div.remove();
-                        } else {
-                            alert('Erreur : ' + error.message);
-                        }
+                        if (!error) div.remove();
+                        else alert('Erreur : ' + error.message);
                     }
                 });
-                div.appendChild(btnSuppr);
-                
+                btnRow.appendChild(btnSuppr);
+
+                // Bouton Répondre
+                const btnRep = document.createElement('button');
+                btnRep.textContent = 'Répondre';
+                btnRep.className = 'btn-repondre';
+                btnRow.appendChild(btnRep);
+
+                div.appendChild(btnRow);
+
+                // Zone de réponse cachée
+                const repZone = document.createElement('div');
+                repZone.className = 'reponse-zone';
+                const repInput = document.createElement('input');
+                repInput.type = 'text';
+                repInput.placeholder = 'Votre réponse à ' + msg.sender + '...';
+                const repSend = document.createElement('button');
+                repSend.textContent = 'Envoyer';
+                repZone.appendChild(repInput);
+                repZone.appendChild(repSend);
+                div.appendChild(repZone);
+
+                btnRep.addEventListener('click', () => {
+                    repZone.style.display = repZone.style.display === 'block' ? 'none' : 'block';
+                    if (repZone.style.display === 'block') repInput.focus();
+                });
+
+                repSend.addEventListener('click', async () => {
+                    const content = repInput.value.trim();
+                    if (!content) return;
+                    const { error } = await supabase.from('messages').insert([
+                        { content: content, sender: 'Nabek (Admin)', parent_id: msg.id }
+                    ]);
+                    if (!error) {
+                        repInput.value = '';
+                        repZone.style.display = 'none';
+                    } else {
+                        alert('Erreur : ' + error.message);
+                    }
+                });
+
                 adminMessages.appendChild(div);
                 adminMessages.scrollTop = adminMessages.scrollHeight;
             }
@@ -163,43 +180,32 @@ h1, p {
                 const { error } = await supabase
                     .from('messages')
                     .insert([{ content: content, sender: 'Nabek (Admin)' }]);
-                if (!error) {
-                    adminInput.value = '';
-                } else {
-                    alert("Erreur : " + error.message);
-                }
+                if (!error) adminInput.value = '';
+                else alert("Erreur : " + error.message);
             }
 
             adminSendBtn.addEventListener('click', envoyerReponse);
-            adminInput.addEventListener('keypress', (e) => {
-                if (e.key === 'Enter') envoyerReponse();
-            });
+            adminInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') envoyerReponse(); });
 
             function jouerSirene() {
                 try {
                     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
                     const oscillator = audioCtx.createOscillator();
                     const gainNode = audioCtx.createGain();
-                    
                     oscillator.type = 'square';
                     oscillator.connect(gainNode);
                     gainNode.connect(audioCtx.destination);
-                    
                     const now = audioCtx.currentTime;
                     oscillator.frequency.setValueAtTime(600, now);
                     oscillator.frequency.linearRampToValueAtTime(1200, now + 0.3);
                     oscillator.frequency.linearRampToValueAtTime(600, now + 0.6);
                     oscillator.frequency.linearRampToValueAtTime(1200, now + 0.9);
                     oscillator.frequency.linearRampToValueAtTime(600, now + 1.2);
-                    
                     gainNode.gain.setValueAtTime(0.3, now);
                     gainNode.gain.exponentialRampToValueAtTime(0.01, now + 1.5);
-                    
                     oscillator.start();
                     oscillator.stop(now + 1.5);
-                } catch (e) {
-                    console.log("Le navigateur a bloqué le son.");
-                }
+                } catch (e) { console.log("Son bloqué"); }
             }
 
             supabase
