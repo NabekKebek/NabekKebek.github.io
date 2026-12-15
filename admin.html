@@ -17,12 +17,10 @@
         .msg-date { font-size: 0.8em; color: #808080; margin-left: 10px; }
         .msg-content { margin-top: 5px; color: #e8e8e8; }
         h1, p { color: #e8e8e8 !important; }
-        .msg-buttons { margin-top: 6px; display: flex; gap: 6px; }
+        .msg-buttons { margin-top: 6px; display: flex; gap: 6px; flex-wrap: wrap; }
         .btn-suppr { padding: 3px 8px; background: #c0392b; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
         .btn-repondre { padding: 3px 8px; background: #2d6a4f; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
-        .reponse-zone { margin-top: 8px; display: none; }
-        .reponse-zone input { width: 100%; padding: 8px; border-radius: 6px; border: 1px solid #3a3a3a; background: #1a1a1a; color: #e8e8e8; margin-bottom: 5px; }
-        .reponse-zone button { padding: 5px 12px; background: #2d6a4f; color: white; border: none; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        .btn-onglet { padding: 3px 8px; background: #3498db; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
         #notif-section { margin-bottom: 15px; padding: 15px; border: 1px solid #3a3a3a; border-radius: 8px; background: #2a2a2a; }
         #notif-section h2 { font-size: 16px; margin-bottom: 10px; color: #52b788; }
         .notif-item { padding: 8px; border-bottom: 1px solid #3a3a3a; cursor: pointer; }
@@ -124,7 +122,6 @@
                 });
             }
 
-            // --- OUVIR UN FIL (comme sur le site public) ---
             async function ouvrirFilAdmin(parentId) {
                 filSelectionneId = parentId;
                 adminMessages.innerHTML = '';
@@ -144,7 +141,6 @@
                 if (reps) reps.forEach(afficherMessageAdmin);
             }
 
-            // --- AFFICHER UN MESSAGE ---
             function afficherMessageAdmin(msg) {
                 const div = document.createElement('div');
                 div.className = 'msg-row';
@@ -166,50 +162,58 @@
                 const btnRep = document.createElement('button');
                 btnRep.textContent = 'Répondre';
                 btnRep.className = 'btn-repondre';
+                btnRep.addEventListener('click', () => ouvrirFilAdmin(msg.id));
                 btnRow.appendChild(btnRep);
                 div.appendChild(btnRow);
-
-                // Zone de réponse inline
-                const repZone = document.createElement('div');
-                repZone.className = 'reponse-zone';
-                const repInput = document.createElement('input');
-                repInput.type = 'text';
-                repInput.placeholder = 'Votre réponse à ' + msg.sender + '...';
-                const repSend = document.createElement('button');
-                repSend.textContent = 'Envoyer';
-                repZone.appendChild(repInput);
-                repZone.appendChild(repSend);
-                div.appendChild(repZone);
-
-                btnRep.addEventListener('click', () => {
-                    repZone.style.display = repZone.style.display === 'block' ? 'none' : 'block';
-                    if (repZone.style.display === 'block') repInput.focus();
-                });
-
-                repSend.addEventListener('click', async () => {
-                    const content = repInput.value.trim();
-                    if (!content) return;
-                    const { error } = await supabase.from('messages').insert([{ content: content, sender: 'Nabek (Admin)', parent_id: msg.id }]);
-                    if (!error) {
-                        repInput.value = '';
-                        repZone.style.display = 'none';
-                        ouvrirFilAdmin(msg.id); // <-- Recharge le fil pour afficher la réponse
-                    } else {
-                        alert('Erreur : ' + error.message);
-                    }
-                });
 
                 adminMessages.appendChild(div);
                 adminMessages.scrollTop = adminMessages.scrollHeight;
             }
 
-            // --- CHARGER LES MESSAGES RACINES ---
             async function chargerTousLesMessages() {
                 const { data } = await supabase.from('messages').select('*').is('parent_id', null).order('created_at', { ascending: true });
                 if (data) {
                     adminMessages.innerHTML = '';
-                    data.forEach(afficherMessageAdmin);
+                    data.forEach(async (msg) => {
+                        const { count } = await supabase.from('messages').select('*', { count: 'exact', head: true }).eq('parent_id', msg.id);
+                        afficherMessageAdminAvecOnglet(msg, count || 0);
+                    });
                 }
+            }
+
+            function afficherMessageAdminAvecOnglet(msg, nbReponses) {
+                const div = document.createElement('div');
+                div.className = 'msg-row';
+                div.setAttribute('data-id', msg.id);
+                div.innerHTML = '<div><span class="msg-sender">' + msg.sender + '</span> <span class="msg-date">' + formaterDate(msg.created_at) + '</span></div><div class="msg-content">' + msg.content + '</div>';
+                const btnRow = document.createElement('div');
+                btnRow.className = 'msg-buttons';
+                const btnSuppr = document.createElement('button');
+                btnSuppr.textContent = 'Supprimer';
+                btnSuppr.className = 'btn-suppr';
+                btnSuppr.addEventListener('click', async () => {
+                    if (confirm('Supprimer ce message ?')) {
+                        const { error } = await supabase.from('messages').delete().eq('id', msg.id);
+                        if (!error) div.remove();
+                        else alert('Erreur : ' + error.message);
+                    }
+                });
+                btnRow.appendChild(btnSuppr);
+                const btnRep = document.createElement('button');
+                btnRep.textContent = 'Répondre';
+                btnRep.className = 'btn-repondre';
+                btnRep.addEventListener('click', () => ouvrirFilAdmin(msg.id));
+                btnRow.appendChild(btnRep);
+                if (nbReponses > 0) {
+                    const btnOnglet = document.createElement('button');
+                    btnOnglet.textContent = 'Réponses';
+                    btnOnglet.className = 'btn-onglet';
+                    btnOnglet.addEventListener('click', () => ouvrirFilAdmin(msg.id));
+                    btnRow.appendChild(btnOnglet);
+                }
+                div.appendChild(btnRow);
+                adminMessages.appendChild(div);
+                adminMessages.scrollTop = adminMessages.scrollHeight;
             }
 
             async function envoyerReponse() {
