@@ -12,23 +12,35 @@
 
         let filActifId = null;
 
-        function afficherMessage(msg) {
+        // --- Affichage d'un message dans le fil général ---
+        function afficherMessage(msg, nbReponses) {
             if (msg.parent_id) return;
             const div = document.createElement('div');
             div.className = 'chat-message';
             div.setAttribute('data-id', msg.id);
             div.innerHTML = '<div>' + msg.sender + ': ' + msg.content + '</div>';
 
+            // Bouton Répondre
             const btnRep = document.createElement('button');
             btnRep.textContent = 'Répondre';
             btnRep.style.cssText = 'margin-left:8px; padding:2px 6px; font-size:11px; background:#2d6a4f; color:white; border:none; border-radius:4px; cursor:pointer;';
             btnRep.addEventListener('click', () => ouvrirFil(msg));
             div.appendChild(btnRep);
 
+            // Onglet bleu "Réponses" si des réponses existent
+            if (nbReponses && nbReponses > 0) {
+                const btnOnglet = document.createElement('button');
+                btnOnglet.textContent = 'Réponses';
+                btnOnglet.style.cssText = 'margin-left:6px; padding:2px 8px; font-size:11px; background:#3498db; color:white; border:none; border-radius:4px; cursor:pointer;';
+                btnOnglet.addEventListener('click', () => ouvrirFil(msg));
+                div.appendChild(btnOnglet);
+            }
+
             chatMessages.appendChild(div);
             chatMessages.scrollTop = chatMessages.scrollHeight;
         }
 
+        // --- Ouvrir un fil ---
         function ouvrirFil(msgParent) {
             filActifId = msgParent.id;
             chatMessages.innerHTML = '';
@@ -71,16 +83,28 @@
             chargerMessages();
         }
 
+        // --- Charger les messages généraux avec le nombre de réponses ---
         async function chargerMessages() {
-            const { data } = await monClientSupabase
+            const { data: msgs } = await monClientSupabase
                 .from('messages')
                 .select('*')
                 .is('parent_id', null)
                 .order('created_at', { ascending: true })
                 .limit(50);
-            if (data) data.forEach(afficherMessage);
+
+            if (!msgs) return;
+
+            // Pour chaque message, compter les réponses
+            for (const msg of msgs) {
+                const { count } = await monClientSupabase
+                    .from('messages')
+                    .select('*', { count: 'exact', head: true })
+                    .eq('parent_id', msg.id);
+                afficherMessage(msg, count || 0);
+            }
         }
 
+        // --- Envoyer un message (général ou réponse) ---
         async function envoyerMessage() {
             const content = chatInput.value.trim();
             if (!content) return;
@@ -118,12 +142,13 @@
             }
         }
 
+        // --- Temps réel ---
         monClientSupabase
           .channel('chat-public')
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
                 const msg = payload.new;
                 if (filActifId && msg.parent_id === filActifId) afficherReponse(msg);
-                else if (!filActifId && !msg.parent_id) afficherMessage(msg);
+                else if (!filActifId && !msg.parent_id) afficherMessage(msg, 0);
           })
           .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'messages' }, payload => {
                 const el = document.querySelector('[data-id="' + payload.old.id + '"]');
