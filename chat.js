@@ -100,9 +100,32 @@
             const payload = { content: content, sender: sender };
             if (filActifId) payload.parent_id = filActifId;
 
-            const { error } = await monClientSupabase.from('messages').insert([payload]);
-            if (!error) chatInput.value = '';
-            else alert("Erreur d'envoi : " + error.message);
+            const payload = { content: content, sender: sender };
+if (filActifId) payload.parent_id = filActifId;
+
+const { data, error } = await monClientSupabase.from('messages').insert([payload]).select();
+if (!error && data && data.length > 0) {
+    chatInput.value = '';
+
+    // Si on est dans un fil, vérifier si le message parent vient de l'admin
+    if (filActifId) {
+        const { data: parentData } = await monClientSupabase
+            .from('messages')
+            .select('sender')
+            .eq('id', filActifId)
+            .single();
+        if (parentData && parentData.sender && parentData.sender.indexOf('Admin') !== -1) {
+            await monClientSupabase.from('notifications').insert([{
+                message_id: data[0].id,
+                parent_id: filActifId,
+                sender: sender,
+                content: content
+            }]);
+        }
+    }
+} else {
+    alert("Erreur d'envoi : " + (error ? error.message : "inconnue"));
+}
         }
 
         // --- Temps réel ---
