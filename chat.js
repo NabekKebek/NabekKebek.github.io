@@ -10,11 +10,10 @@
 
         if (!chatMessages || !chatInput || !chatSendBtn) return;
 
-        let filActifId = null; // null = fil général, sinon id du message parent
+        let filActifId = null;
 
-        // --- Affichage d'un message dans le fil général ---
         function afficherMessage(msg) {
-            if (msg.parent_id) return; // On n'affiche dans le général que les messages racines
+            if (msg.parent_id) return;
             const div = document.createElement('div');
             div.className = 'chat-message';
             div.setAttribute('data-id', msg.id);
@@ -30,20 +29,20 @@
             chatMessages.scrollTop = chatMessages.scrollHeight;
         }
 
-        // --- Ouvrir un fil de discussion ---
         function ouvrirFil(msgParent) {
             filActifId = msgParent.id;
             chatMessages.innerHTML = '';
-            chatMessages.innerHTML = '<div style="background:#2a2a2a;padding:10px;border-radius:6px;margin-bottom:10px;"><strong>Question de ' + msgParent.sender + ' :</strong><br>' + msgParent.content + '</div>';
+            const header = document.createElement('div');
+            header.style.cssText = 'background:#2a2a2a; padding:10px; border-radius:6px; margin-bottom:10px; position:relative;';
+            header.innerHTML = '<strong>Question de ' + msgParent.sender + ' :</strong><br>' + msgParent.content;
 
-            // Bouton Fermer
             const btnFermer = document.createElement('button');
             btnFermer.textContent = 'Fermer';
-            btnFermer.style.cssText = 'float:right; padding:3px 8px; background:#c0392b; color:white; border:none; border-radius:4px; cursor:pointer; font-size:12px;';
-            btnFermer.addEventListener('click', () => fermerFil());
-            chatMessages.firstChild.appendChild(btnFermer);
+            btnFermer.style.cssText = 'position:absolute; top:5px; right:5px; padding:3px 8px; background:#c0392b; color:white; border:none; border-radius:4px; cursor:pointer; font-size:12px;';
+            btnFermer.addEventListener('click', fermerFil);
+            header.appendChild(btnFermer);
 
-            // Charger les réponses de ce fil
+            chatMessages.appendChild(header);
             chargerReponses(msgParent.id);
         }
 
@@ -53,9 +52,7 @@
                 .select('*')
                 .eq('parent_id', parentId)
                 .order('created_at', { ascending: true });
-            if (data) {
-                data.forEach(r => afficherReponse(r));
-            }
+            if (data) data.forEach(afficherReponse);
         }
 
         function afficherReponse(msg) {
@@ -74,7 +71,6 @@
             chargerMessages();
         }
 
-        // --- Charger les messages généraux ---
         async function chargerMessages() {
             const { data } = await monClientSupabase
                 .from('messages')
@@ -85,7 +81,6 @@
             if (data) data.forEach(afficherMessage);
         }
 
-        // --- Envoyer un message (général ou réponse) ---
         async function envoyerMessage() {
             const content = chatInput.value.trim();
             if (!content) return;
@@ -100,35 +95,29 @@
             const payload = { content: content, sender: sender };
             if (filActifId) payload.parent_id = filActifId;
 
-            const payload = { content: content, sender: sender };
-if (filActifId) payload.parent_id = filActifId;
-
-const { data, error } = await monClientSupabase.from('messages').insert([payload]).select();
-if (!error && data && data.length > 0) {
-    chatInput.value = '';
-
-    // Si on est dans un fil, vérifier si le message parent vient de l'admin
-    if (filActifId) {
-        const { data: parentData } = await monClientSupabase
-            .from('messages')
-            .select('sender')
-            .eq('id', filActifId)
-            .single();
-        if (parentData && parentData.sender && parentData.sender.indexOf('Admin') !== -1) {
-            await monClientSupabase.from('notifications').insert([{
-                message_id: data[0].id,
-                parent_id: filActifId,
-                sender: sender,
-                content: content
-            }]);
-        }
-    }
-} else {
-    alert("Erreur d'envoi : " + (error ? error.message : "inconnue"));
-}
+            const { data, error } = await monClientSupabase.from('messages').insert([payload]).select();
+            if (!error && data && data.length > 0) {
+                chatInput.value = '';
+                if (filActifId) {
+                    const { data: parentData } = await monClientSupabase
+                        .from('messages')
+                        .select('sender')
+                        .eq('id', filActifId)
+                        .single();
+                    if (parentData && parentData.sender && parentData.sender.indexOf('Admin') !== -1) {
+                        await monClientSupabase.from('notifications').insert([{
+                            message_id: data[0].id,
+                            parent_id: filActifId,
+                            sender: sender,
+                            content: content
+                        }]);
+                    }
+                }
+            } else {
+                alert("Erreur d'envoi : " + (error ? error.message : "inconnue"));
+            }
         }
 
-        // --- Temps réel ---
         monClientSupabase
           .channel('chat-public')
           .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
