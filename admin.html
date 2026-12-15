@@ -43,11 +43,13 @@
             <button id="login-btn" class="btn-submit">Entrer</button>
             <p id="login-error" style="color: red; margin-top: 10px; display: none;">Mot de passe incorrect.</p>
         </div>
+
         <div id="chat-screen">
             <div id="notif-section">
                 <h2>🔔 Notifications</h2>
                 <div id="notif-list"><p class="notif-vide">Aucune notification.</p></div>
             </div>
+
             <h1>Messages reçus</h1>
             <div id="admin-messages"></div>
             <div style="display:flex; gap:10px; margin-top: 15px;">
@@ -58,6 +60,7 @@
             <button id="logout-btn" style="background: #555; color: white; padding: 8px 16px; border: none; border-radius: 8px; cursor: pointer;">Se déconnecter</button>
         </div>
     </div>
+
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function() {
@@ -76,7 +79,9 @@
             const adminSendBtn = document.getElementById('admin-send');
             const notifList = document.getElementById('notif-list');
             let filSelectionneId = null;
+
             if (sessionStorage.getItem('admin_logged') === 'true') afficherChat();
+
             loginBtn.addEventListener('click', () => {
                 try { const ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume(); } catch (e) {}
                 if (passwordInput.value === MOT_DE_PASSE) {
@@ -84,21 +89,26 @@
                     afficherChat();
                 } else { loginError.style.display = 'block'; }
             });
+
             logoutBtn.addEventListener('click', () => { sessionStorage.removeItem('admin_logged'); location.reload(); });
+
             function afficherChat() {
                 loginScreen.style.display = 'none';
                 chatScreen.style.display = 'block';
                 chargerTousLesMessages();
                 chargerNotifications();
             }
+
             function formaterDate(dateStr) {
                 const d = new Date(dateStr);
                 return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
             }
+
             async function chargerNotifications() {
                 const { data } = await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(50);
                 if (data) afficherNotifications(data);
             }
+
             function afficherNotifications(notifs) {
                 notifList.innerHTML = '';
                 if (!notifs.length) { notifList.innerHTML = '<p class="notif-vide">Aucune notification.</p>'; return; }
@@ -113,6 +123,8 @@
                     notifList.appendChild(div);
                 });
             }
+
+            // --- OUVIR UN FIL (comme sur le site public) ---
             async function ouvrirFilAdmin(parentId) {
                 filSelectionneId = parentId;
                 adminMessages.innerHTML = '';
@@ -131,6 +143,8 @@
                 const { data: reps } = await supabase.from('messages').select('*').eq('parent_id', parentId).order('created_at', { ascending: true });
                 if (reps) reps.forEach(afficherMessageAdmin);
             }
+
+            // --- AFFICHER UN MESSAGE ---
             function afficherMessageAdmin(msg) {
                 const div = document.createElement('div');
                 div.className = 'msg-row';
@@ -154,6 +168,8 @@
                 btnRep.className = 'btn-repondre';
                 btnRow.appendChild(btnRep);
                 div.appendChild(btnRow);
+
+                // Zone de réponse inline
                 const repZone = document.createElement('div');
                 repZone.className = 'reponse-zone';
                 const repInput = document.createElement('input');
@@ -164,20 +180,30 @@
                 repZone.appendChild(repInput);
                 repZone.appendChild(repSend);
                 div.appendChild(repZone);
+
                 btnRep.addEventListener('click', () => {
                     repZone.style.display = repZone.style.display === 'block' ? 'none' : 'block';
                     if (repZone.style.display === 'block') repInput.focus();
                 });
+
                 repSend.addEventListener('click', async () => {
                     const content = repInput.value.trim();
                     if (!content) return;
                     const { error } = await supabase.from('messages').insert([{ content: content, sender: 'Nabek (Admin)', parent_id: msg.id }]);
-                    if (!error) { repInput.value = ''; repZone.style.display = 'none'; ouvrirFilAdmin(msg.id); }
-                    else alert('Erreur : ' + error.message);
+                    if (!error) {
+                        repInput.value = '';
+                        repZone.style.display = 'none';
+                        ouvrirFilAdmin(msg.id); // <-- Recharge le fil pour afficher la réponse
+                    } else {
+                        alert('Erreur : ' + error.message);
+                    }
                 });
+
                 adminMessages.appendChild(div);
                 adminMessages.scrollTop = adminMessages.scrollHeight;
             }
+
+            // --- CHARGER LES MESSAGES RACINES ---
             async function chargerTousLesMessages() {
                 const { data } = await supabase.from('messages').select('*').is('parent_id', null).order('created_at', { ascending: true });
                 if (data) {
@@ -185,6 +211,7 @@
                     data.forEach(afficherMessageAdmin);
                 }
             }
+
             async function envoyerReponse() {
                 const content = adminInput.value.trim();
                 if (!content) return;
@@ -192,8 +219,10 @@
                 if (!error) adminInput.value = '';
                 else alert("Erreur : " + error.message);
             }
+
             adminSendBtn.addEventListener('click', envoyerReponse);
             adminInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') envoyerReponse(); });
+
             function jouerSirene() {
                 try {
                     const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -214,6 +243,7 @@
                     oscillator.stop(now + 1.5);
                 } catch (e) { console.log("Son bloqué"); }
             }
+
             supabase.channel('admin-chat')
               .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, payload => {
                     if (!filSelectionneId) {
