@@ -154,8 +154,11 @@
                 btnSuppr.addEventListener('click', async () => {
                     if (confirm('Supprimer ce message ?')) {
                         const { error } = await supabase.from('messages').delete().eq('id', msg.id);
-                        if (!error) div.remove();
-                        else alert('Erreur : ' + error.message);
+                        if (!error) {
+                            div.remove();
+                        } else {
+                            alert('Erreur : ' + error.message);
+                        }
                     }
                 });
                 btnRow.appendChild(btnSuppr);
@@ -174,10 +177,10 @@
                 const { data } = await supabase.from('messages').select('*').is('parent_id', null).order('created_at', { ascending: true });
                 if (data) {
                     adminMessages.innerHTML = '';
-                    data.forEach(async (msg) => {
+                    for (const msg of data) {
                         const { count } = await supabase.from('messages').select('*', { count: 'exact', head: true }).eq('parent_id', msg.id);
                         afficherMessageAdminAvecOnglet(msg, count || 0);
-                    });
+                    }
                 }
             }
 
@@ -194,8 +197,11 @@
                 btnSuppr.addEventListener('click', async () => {
                     if (confirm('Supprimer ce message ?')) {
                         const { error } = await supabase.from('messages').delete().eq('id', msg.id);
-                        if (!error) div.remove();
-                        else alert('Erreur : ' + error.message);
+                        if (!error) {
+                            div.remove();
+                        } else {
+                            alert('Erreur : ' + error.message);
+                        }
                     }
                 });
                 btnRow.appendChild(btnSuppr);
