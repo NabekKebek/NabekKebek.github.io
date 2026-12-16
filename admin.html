@@ -75,7 +75,6 @@
             const adminMessages = document.getElementById('admin-messages');
             const adminInput = document.getElementById('admin-input');
             const adminSendBtn = document.getElementById('admin-send');
-            const notifList = document.getElementById('notif-list');
             let filSelectionneId = null;
 
             if (sessionStorage.getItem('admin_logged') === 'true') afficherChat();
@@ -108,25 +107,9 @@
                 return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
             }
 
-            async function chargerNotifications() {
-                const { data } = await supabase.from('notifications').select('*').order('created_at', { ascending: false }).limit(50);
-                if (data) afficherNotifications(data);
-            }
 
-            function afficherNotifications(notifs) {
-                notifList.innerHTML = '';
-                if (!notifs.length) { notifList.innerHTML = '<p class="notif-vide">Aucune notification.</p>'; return; }
-                notifs.forEach(n => {
-                    const div = document.createElement('div');
-                    div.className = 'notif-item' + (n.lu ? '' : ' unread');
-                    div.innerHTML = '<strong>' + n.sender + '</strong> a répondu à votre message<div style="font-size:13px;color:#ccc;">' + n.content + '</div><span class="notif-date">' + formaterDate(n.created_at) + '</span>';
-                    div.addEventListener('click', async () => {
-                        await supabase.from('notifications').update({ lu: true }).eq('id', n.id);
-                        ouvrirFilAdmin(n.parent_id);
-                    });
-                    notifList.appendChild(div);
-                });
-            }
+
+
 
             async function ouvrirFilAdmin(parentId) {
                 filSelectionneId = parentId;
