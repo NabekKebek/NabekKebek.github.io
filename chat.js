@@ -128,13 +128,18 @@
                         .select('sender')
                         .eq('id', filActifId)
                         .single();
-                    if (parentData && parentData.sender && parentData.sender.indexOf('Admin') !== -1) {
-                        await monClientSupabase.from('notifications').insert([{
+                                       if (parentData && parentData.sender && parentData.sender.indexOf('Admin') !== -1) {
+                        console.log("Tentative de création de notification pour parent", filActifId);
+                        const { error: notifError } = await monClientSupabase.from('notifications').insert([{
                             message_id: data[0].id,
                             parent_id: filActifId,
                             sender: sender,
                             content: content
                         }]);
+                        if (notifError) console.error("Erreur notification :", notifError.message);
+                        else console.log("Notification créée avec succès.");
+                    } else {
+                        console.log("Pas de notification : le parent n'est pas un message Admin. Parent sender =", parentData ? parentData.sender : "inconnu");
                     }
                 }
             } else {
