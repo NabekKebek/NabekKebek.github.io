@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Notifications - Chat Nabek</title>
+    <link rel="stylesheet" href="style.css">
+    <style>
+        body { background-color: #1a1a1a !important; color: #e8e8e8 !important; }
+        .notif-container { max-width: 800px; margin: 40px auto; padding: 20px; }
+        h1 { color: #52b788; margin-bottom: 20px; }
+        .notif-item {
+            padding: 12px;
+            border: 1px solid #3a3a3a;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            background: #3a2a2a;
+            cursor: pointer;
+        }
+        .notif-item.lu {
+            background: #2a3a2a;
+            border-color: #3a4a3a;
+        }
+        .notif-item:hover { border-color: #52b788; }
+        .notif-sender { font-weight: bold; color: #52b788; }
+        .notif-date { font-size: 0.8em; color: #808080; margin-left: 10px; }
+        .notif-content { margin-top: 6px; color: #e8e8e8; }
+        .notif-actions { margin-top: 8px; display: flex; gap: 8px; }
+        .btn-suppr { padding: 4px 10px; background: #c0392b; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .btn-ouvrir { padding: 4px 10px; background: #2d6a4f; color: white; border: none; border-radius: 4px; cursor: pointer; font-size: 12px; }
+        .btn-tout-lu { padding: 8px 16px; background: #3498db; color: white; border: none; border-radius: 6px; cursor: pointer; margin-bottom: 20px; }
+        .vide { color: #808080; font-style: italic; }
+    </style>
+</head>
+<body>
+    <div class="notif-container">
+        <h1>🔔 Notifications</h1>
+        <button class="btn-tout-lu" id="btn-tout-lu">Tout marquer comme lu</button>
+        <div id="notif-list"><p class="vide">Chargement...</p></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+        const SUPABASE_URL = 'https://axriebhjleqbenktnktx.supabase.co';
+        const SUPABASE_ANON_KEY = 'sb_publishable___tHfu7nYcP612udiyP7og_KpNHS31g';
+        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+        const notifList = document.getElementById('notif-list');
+        const btnToutLu = document.getElementById('btn-tout-lu');
+
+        function formaterDate(dateStr) {
+            const d = new Date(dateStr);
+            return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+        }
+
+        async function chargerNotifications() {
+            const { data } = await supabase
+                .from('notifications')
+                .select('*')
+                .order('created_at', { ascending: false });
+            if (data) afficherNotifications(data);
+        }
+
+        function afficherNotifications(notifs) {
+            notifList.innerHTML = '';
+            if (!notifs.length) {
+                notifList.innerHTML = '<p class="vide">Aucune notification.</p>';
+                return;
+            }
+            notifs.forEach(n => {
+                const div = document.createElement('div');
+                div.className = 'notif-item' + (n.lu ? ' lu' : '');
+                div.innerHTML = `
+                    <div><span class="notif-sender">${n.sender}</span> <span class="notif-date">${formaterDate(n.created_at)}</span></div>
+                    <div class="notif-content">${n.content}</div>
+                    <div class="notif-actions">
+                        <button class="btn-ouvrir" data-action="ouvrir">Ouvrir le fil</button>
+                        <button class="btn-suppr" data-action="supprimer">Supprimer</button>
+                    </div>
+                `;
+                div.querySelector('[data-action="ouvrir"]').addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    await supabase.from('notifications').update({ lu: true }).eq('id', n.id);
+                    // Ouvrir le fil dans admin.html
+                    window.open('admin.html#fil-' + n.parent_id, '_blank');
+                });
+                div.querySelector('[data-action="supprimer"]').addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    if (confirm('Supprimer cette notification ?')) {
+                        await supabase.from('notifications').delete().eq('id', n.id);
+                        div.remove();
+                    }
+                });
+                notifList.appendChild(div);
+            });
+        }
+
+        btnToutLu.addEventListener('click', async () => {
+            await supabase.from('notifications').update({ lu: true }).neq('lu', true);
+            chargerNotifications();
+        });
+
+        chargerNotifications();
+
+        // Temps réel : recharger si une nouvelle notification arrive
+        supabase.channel('notif-page')
+          .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, payload => {
+                chargerNotifications();
+          })
+          .subscribe();
+    </script>
+</body>
+</html>
