@@ -41,73 +41,77 @@
 
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script>
-        const SUPABASE_URL = 'https://axriebhjleqbenktnktx.supabase.co';
-        const SUPABASE_ANON_KEY = 'sb_publishable___tHfu7nYcP612udiyP7og_KpNHS31g';
-        const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+        window.addEventListener('load', function() {
+            const SUPABASE_URL = 'https://axriebhjleqbenktnktx.supabase.co';
+            const SUPABASE_ANON_KEY = 'sb_publishable___tHfu7nYcP612udiyP7og_KpNHS31g';
+            const supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 
-        const notifList = document.getElementById('notif-list');
-        const btnToutLu = document.getElementById('btn-tout-lu');
+            const notifList = document.getElementById('notif-list');
+            const btnToutLu = document.getElementById('btn-tout-lu');
 
-        function formaterDate(dateStr) {
-            const d = new Date(dateStr);
-            return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
-        }
-
-        async function chargerNotifications() {
-            const { data } = await supabase
-                .from('notifications')
-                .select('*')
-                .order('created_at', { ascending: false });
-            if (data) afficherNotifications(data);
-        }
-
-        function afficherNotifications(notifs) {
-            notifList.innerHTML = '';
-            if (!notifs.length) {
-                notifList.innerHTML = '<p class="vide">Aucune notification.</p>';
-                return;
+            function formaterDate(dateStr) {
+                const d = new Date(dateStr);
+                return d.toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
             }
-            notifs.forEach(n => {
-                const div = document.createElement('div');
-                div.className = 'notif-item' + (n.lu ? ' lu' : '');
-                div.innerHTML = `
-                    <div><span class="notif-sender">${n.sender}</span> <span class="notif-date">${formaterDate(n.created_at)}</span></div>
-                    <div class="notif-content">${n.content}</div>
-                    <div class="notif-actions">
-                        <button class="btn-ouvrir" data-action="ouvrir">Ouvrir le fil</button>
-                        <button class="btn-suppr" data-action="supprimer">Supprimer</button>
-                    </div>
-                `;
-                div.querySelector('[data-action="ouvrir"]').addEventListener('click', async (e) => {
-                    e.stopPropagation();
-                    await supabase.from('notifications').update({ lu: true }).eq('id', n.id);
-                    // Ouvrir le fil dans admin.html
-                    window.open('admin.html#fil-' + n.parent_id, '_blank');
+
+            async function chargerNotifications() {
+                const { data, error } = await supabase
+                    .from('notifications')
+                    .select('*')
+                    .order('created_at', { ascending: false });
+                if (error) {
+                    console.error('Erreur chargement notifications :', error.message);
+                    return;
+                }
+                if (data) afficherNotifications(data);
+            }
+
+            function afficherNotifications(notifs) {
+                notifList.innerHTML = '';
+                if (!notifs.length) {
+                    notifList.innerHTML = '<p class="vide">Aucune notification.</p>';
+                    return;
+                }
+                notifs.forEach(n => {
+                    const div = document.createElement('div');
+                    div.className = 'notif-item' + (n.lu ? ' lu' : '');
+                    div.innerHTML = `
+                        <div><span class="notif-sender">${n.sender}</span> <span class="notif-date">${formaterDate(n.created_at)}</span></div>
+                        <div class="notif-content">${n.content}</div>
+                        <div class="notif-actions">
+                            <button class="btn-ouvrir" data-action="ouvrir">Ouvrir le fil</button>
+                            <button class="btn-suppr" data-action="supprimer">Supprimer</button>
+                        </div>
+                    `;
+                    div.querySelector('[data-action="ouvrir"]').addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        await supabase.from('notifications').update({ lu: true }).eq('id', n.id);
+                        window.open('admin.html#fil-' + n.parent_id, '_blank');
+                    });
+                    div.querySelector('[data-action="supprimer"]').addEventListener('click', async (e) => {
+                        e.stopPropagation();
+                        if (confirm('Supprimer cette notification ?')) {
+                            await supabase.from('notifications').delete().eq('id', n.id);
+                            div.remove();
+                        }
+                    });
+                    notifList.appendChild(div);
                 });
-                div.querySelector('[data-action="supprimer"]').addEventListener('click', async (e) => {
-                    e.stopPropagation();
-                    if (confirm('Supprimer cette notification ?')) {
-                        await supabase.from('notifications').delete().eq('id', n.id);
-                        div.remove();
-                    }
-                });
-                notifList.appendChild(div);
-            });
-        }
+            }
 
-        btnToutLu.addEventListener('click', async () => {
-            await supabase.from('notifications').update({ lu: true }).neq('lu', true);
-            chargerNotifications();
-        });
-
-        chargerNotifications();
-
-        // Temps réel : recharger si une nouvelle notification arrive
-        supabase.channel('notif-page')
-          .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, payload => {
+            btnToutLu.addEventListener('click', async () => {
+                await supabase.from('notifications').update({ lu: true }).neq('lu', true);
                 chargerNotifications();
-          })
-          .subscribe();
+            });
+
+            chargerNotifications();
+
+            supabase.channel('notif-page')
+              .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, payload => {
+                    chargerNotifications();
+              })
+              .subscribe();
+        });
     </script>
 </body>
 </html>
