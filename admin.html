@@ -44,9 +44,9 @@
 
         <div id="chat-screen">
             <div id="notif-section">
-                <h2>🔔 Notifications</h2>
-                <div id="notif-list"><p class="notif-vide">Aucune notification.</p></div>
-            </div>
+    <h2>🔔 Notifications</h2>
+    <p><a href="notifications.html" target="_blank" style="color:#52b788; font-weight:bold;">Ouvrir la banque de notifications →</a></p>
+</div>
 
             <h1>Messages reçus</h1>
             <div id="admin-messages"></div>
@@ -95,6 +95,12 @@
                 chatScreen.style.display = 'block';
                 chargerTousLesMessages();
                 chargerNotifications();
+                // Si l'URL contient #fil-XXX, ouvrir le fil correspondant
+    const hash = window.location.hash;
+    if (hash.startsWith('#fil-')) {
+        const parentId = parseInt(hash.replace('#fil-', ''));
+        if (!isNaN(parentId)) ouvrirFilAdmin(parentId);
+    }
             }
 
             function formaterDate(dateStr) {
